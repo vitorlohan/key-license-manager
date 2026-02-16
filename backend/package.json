@@ -1,6 +1,6 @@
 {
   "name": "key-license-manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Reusable offline-first license key management system for Node.js applications. Generate, activate, validate, and revoke license keys with machine fingerprinting.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -20,9 +20,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "dev": "npx ts-node --transpile-only src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
     "clean": "rimraf dist",
     "prepublishOnly": "npm run clean && npm run build"
   },
@@ -50,12 +48,21 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "dependencies": {
-    "better-sqlite3": "^12.6.2",
-    "cors": "^2.8.5",
-    "express": "^5.1.0"
+  "dependencies": {},
+  "peerDependencies": {
+    "better-sqlite3": ">=9.0.0",
+    "express": ">=4.0.0 || >=5.0.0",
+    "cors": ">=2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "better-sqlite3": { "optional": true },
+    "express": { "optional": true },
+    "cors": { "optional": true }
   },
   "devDependencies": {
+    "better-sqlite3": "^12.6.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.2",

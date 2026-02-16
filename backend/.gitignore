@@ -3,3 +3,6 @@ dist/
 data/
 *.db
 .license
+.env
+.env.*
+.env.example

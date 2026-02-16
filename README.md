@@ -17,17 +17,17 @@ Works **offline after activation** — no internet required for daily use.
 
 ## Features
 
+- **Zero Dependencies** — Client SDK uses only Node.js builtins (no external packages required)
 - **License Key Generation** — Format `XXXX-XXXX-XXXX-XXXX` with unambiguous characters
 - **Machine Fingerprinting** — SHA-256 hash of hostname, CPU, MAC, RAM, homedir
 - **Offline Validation** — Encrypted local license file, validated on startup
 - **Anti-Tampering** — AES-256-GCM encryption + HMAC-SHA256 integrity checks
 - **Anti-Copy** — License bound to specific machine ID
 - **Activation Limits** — Configurable max activations per key
-- **REST API** — Full CRUD + activation/validation endpoints
 - **Revocation** — Revoke keys remotely, deactivate specific machines
 - **Expiration** — Optional expiration dates per license
 - **Batch Generation** — Create up to 100 keys at once
-- **Dual Exports** — Lightweight SDK for consumers, full server components for admin servers
+- **Dual Exports** — Lightweight SDK (`"."`) + Server components (`"./server"`)
 
 ---
 
@@ -35,10 +35,10 @@ Works **offline after activation** — no internet required for daily use.
 
 This package provides **two entry points**:
 
-| Import | Contents | Use Case |
-|--------|----------|----------|
-| `key-license-manager` | Client SDK only (lightweight) | Your applications that need license checking |
-| `key-license-manager/server` | SDK + Server components (Service, Controller, Routes, DB, Crypto) | Your admin server that manages licenses |
+| Import | Contents | Dependencies | Use Case |
+|--------|----------|-------------|----------|
+| `key-license-manager` | Client SDK only | **Zero** (Node.js builtins only) | Your apps that need license checking |
+| `key-license-manager/server` | SDK + Server components | `better-sqlite3`, `express`, `cors` (peer deps) | Building your own license admin server |
 
 ```typescript
 // In your APPLICATION (consumer) — lightweight, no server deps
@@ -56,6 +56,7 @@ import { LicenseService, licenseRoutes, getDatabase } from 'key-license-manager/
 
 ```bash
 npm install key-license-manager
+# Zero dependencies — nothing else needed for the client SDK
 ```
 
 ```typescript
@@ -84,7 +85,15 @@ console.log(info.plan, info.expiresAt);
 
 ### Building an Admin License Server
 
-Use the `key-license-manager/server` subpath to build your own license management server:
+Use the `key-license-manager/server` subpath to build your own license management server.
+
+First install the required peer dependencies:
+
+```bash
+npm install key-license-manager better-sqlite3 express cors
+```
+
+Then create your server:
 
 ```typescript
 import express from 'express';
@@ -126,30 +135,35 @@ Characters: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1`, `I` to avoid c
 ## Architecture
 
 ```
-key-license-manager/
-├── backend/
-│   └── src/
-│       ├── client/           # Client SDK (for integrating in your apps)
-│       │   ├── activate.ts      → activateLicense()
-│       │   ├── validator.ts     → validateLicense(), isActivated(), getLicenseInfo()
-│       │   └── machine.ts       → getMachineId(), getHostname()
-│       ├── server/           # License Server API components
-│       │   ├── license.controller.ts
-│       │   ├── license.service.ts
-│       │   └── license.routes.ts
-│       ├── crypto/           # AES-256-GCM + HMAC-SHA256
-│       ├── storage/          # Encrypted local license persistence
-│       ├── database/         # SQLite (better-sqlite3)
-│       ├── types/            # TypeScript interfaces & enums
-│       ├── index.ts          # "." entry — Client SDK only
-│       └── server-exports.ts # "./server" entry — SDK + Server components
-├── frontend/                 # Admin Dashboard (React + Vite + TypeScript)
+key-license-manager/            ← NPM Package
+├── src/
+│   ├── client/                 # Client SDK (zero external deps)
+│   │   ├── activate.ts            → activateLicense()
+│   │   ├── validator.ts           → validateLicense(), isActivated(), getLicenseInfo()
+│   │   └── machine.ts             → getMachineId(), getHostname()
+│   ├── crypto/                 # AES-256-GCM + HMAC-SHA256
+│   │   └── encryption.ts
+│   ├── storage/                # Encrypted local license file (.license)
+│   │   └── license.storage.ts
+│   ├── types/                  # TypeScript interfaces & enums
+│   │   └── index.ts
+│   ├── server/                 # Server components (requires peer deps)
+│   │   ├── license.controller.ts  → Express handlers
+│   │   ├── license.service.ts     → CRUD + activation logic
+│   │   └── license.routes.ts      → Express Router
+│   ├── database/               # SQLite setup (requires better-sqlite3)
+│   │   └── index.ts
+│   ├── index.ts                # "." entry — Client SDK only
+│   └── server-exports.ts      # "./server" entry — SDK + Server
 └── package.json
 ```
 
 ---
 
 ## API Reference
+
+These endpoints are available when using the `./server` components.
+You need to install peer dependencies: `better-sqlite3`, `express`, `cors`.
 
 ### Admin Endpoints
 
@@ -290,6 +304,8 @@ app.use(licenseGuard);
 
 ## Environment Variables
 
+These apply when running a server built with `key-license-manager/server`.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `3001` | Server port |
@@ -298,12 +314,8 @@ app.use(licenseGuard);
 
 ## Admin Dashboard
 
-Web interface for managing licenses:
-
-- **Dashboard** — Statistics (total, available, used, revoked, expired, active activations)
-- **Licenses** — Full CRUD with filters by status, plan, search by key
-- **Details** — View/edit license, list activated machines, deactivate, revoke
-- **Batch Creation** — Generate up to 100 keys at once
+The server components provide the API backend. To build a full admin dashboard,
+create a separate frontend project (React, Vue, etc.) that consumes the API endpoints above.
 
 ---
 

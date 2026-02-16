@@ -20,5 +20,15 @@ export { getMachineId, getHostname } from './client/machine';
 
 export { LicenseStorage } from './storage/license.storage';
 
-// -------  Types  -------
-export * from './types';
+// -------  Types (Client only)  -------
+export { LicenseStatus, LicensePlan } from './types';
+export type {
+  LicenseKeyFormat,
+  LocalLicenseData,
+  ValidationResult,
+  LicenseInfo,
+  ActivateBody,
+  ActivateResponse,
+  ValidateBody,
+  ValidateResponse,
+} from './types';
