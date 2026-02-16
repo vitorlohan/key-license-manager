@@ -10,8 +10,8 @@
       "require": "./dist/index.js"
     },
     "./server": {
-      "types": "./dist/server.d.ts",
-      "require": "./dist/server.js"
+      "types": "./dist/server-exports.d.ts",
+      "require": "./dist/server-exports.js"
     }
   },
   "files": [
