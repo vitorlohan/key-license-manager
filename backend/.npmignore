@@ -1,0 +1,11 @@
+src/
+tsconfig.json
+.env
+.env.*
+data/
+*.db
+.license
+node_modules/
+frontend/
+.gitignore
+.github/
