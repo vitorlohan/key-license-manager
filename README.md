@@ -23,13 +23,33 @@ Works **offline after activation** — no internet required for daily use.
 - **Anti-Tampering** — AES-256-GCM encryption + HMAC-SHA256 integrity checks
 - **Anti-Copy** — License bound to specific machine ID
 - **Activation Limits** — Configurable max activations per key
-- **Admin Dashboard** — React frontend for managing licenses
 - **REST API** — Full CRUD + activation/validation endpoints
 - **Revocation** — Revoke keys remotely, deactivate specific machines
 - **Expiration** — Optional expiration dates per license
 - **Batch Generation** — Create up to 100 keys at once
+- **Dual Exports** — Lightweight SDK for consumers, full server components for admin servers
 
+---
+
+## Package Exports
+
+This package provides **two entry points**:
+
+| Import | Contents | Use Case |
+|--------|----------|----------|
+| `key-license-manager` | Client SDK only (lightweight) | Your applications that need license checking |
+| `key-license-manager/server` | SDK + Server components (Service, Controller, Routes, DB, Crypto) | Your admin server that manages licenses |
+
+```typescript
+// In your APPLICATION (consumer) — lightweight, no server deps
+import { activateLicense, validateLicense, isActivated } from 'key-license-manager';
+
+// In your ADMIN SERVER — full server components
+import { LicenseService, licenseRoutes, getDatabase } from 'key-license-manager/server';
 ```
+
+---
+
 ## Quick Start
 
 ### As a Library (npm package)
@@ -62,25 +82,34 @@ const info = getLicenseInfo({ secret: SECRET });
 console.log(info.plan, info.expiresAt);
 ```
 
-### As a Standalone Server (with Admin Dashboard)
+### Building an Admin License Server
 
-```bash
-git clone https://github.com/vitorlohan/key-license-manager.git
-cd key-license-manager
+Use the `key-license-manager/server` subpath to build your own license management server:
 
-# Install all dependencies
-npm install
-cd backend && npm install && cd ..
-cd frontend && npm install && cd ..
+```typescript
+import express from 'express';
+import {
+  LicenseService,
+  initController,
+  licenseRoutes,
+  getDatabase,
+  closeDatabase,
+} from 'key-license-manager/server';
 
-# Development (backend:3001 + frontend:5174)
-npm run dev
+const app = express();
+app.use(express.json());
 
-# Production build & start
-npm run build
-npm start
-# → http://localhost:3001
+// Initialize database and controller
+getDatabase('./data/licenses.db');
+initController('your-signing-secret');
+
+// Mount license API
+app.use('/api', licenseRoutes);
+
+app.listen(3001, () => console.log('License server running on :3001'));
 ```
+
+> **Important:** Your `tsconfig.json` must use `"module": "Node16"` and `"moduleResolution": "node16"` for subpath exports to resolve correctly.
 
 ---
 
@@ -100,22 +129,22 @@ Characters: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1`, `I` to avoid c
 key-license-manager/
 ├── backend/
 │   └── src/
-│       ├── client/        # Client SDK (for integrating in your apps)
-│       │   ├── activate.ts   → activateLicense()
-│       │   ├── validator.ts  → validateLicense(), isActivated(), getLicenseInfo()
-│       │   └── machine.ts    → getMachineId(), getHostname()
-│       ├── server/        # License Server API
+│       ├── client/           # Client SDK (for integrating in your apps)
+│       │   ├── activate.ts      → activateLicense()
+│       │   ├── validator.ts     → validateLicense(), isActivated(), getLicenseInfo()
+│       │   └── machine.ts       → getMachineId(), getHostname()
+│       ├── server/           # License Server API components
 │       │   ├── license.controller.ts
 │       │   ├── license.service.ts
 │       │   └── license.routes.ts
-│       ├── crypto/        # AES-256-GCM + HMAC-SHA256
-│       ├── storage/       # Encrypted local license persistence
-│       ├── database/      # SQLite (better-sqlite3)
-│       ├── types/         # TypeScript interfaces & enums
-│       ├── index.ts       # Package entry point (all exports)
-│       └── server.ts      # Standalone server entry
-├── frontend/              # Admin Dashboard (React + Vite + TypeScript)
-└── package.json           # Monorepo root
+│       ├── crypto/           # AES-256-GCM + HMAC-SHA256
+│       ├── storage/          # Encrypted local license persistence
+│       ├── database/         # SQLite (better-sqlite3)
+│       ├── types/            # TypeScript interfaces & enums
+│       ├── index.ts          # "." entry — Client SDK only
+│       └── server-exports.ts # "./server" entry — SDK + Server components
+├── frontend/                 # Admin Dashboard (React + Vite + TypeScript)
+└── package.json
 ```
 
 ---
@@ -239,7 +268,7 @@ app.use(licenseGuard);
 1. User installs the software
 2. System checks local license → not found
 3. Prompts user for key (XXXX-XXXX-XXXX-XXXX)
-4. activateLicense(key) → sends to license server
+4. activateLicense(key) → sends to your license server
 5. Server verifies:
    ✓ Key exists
    ✓ Not revoked/expired
